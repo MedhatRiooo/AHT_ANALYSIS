@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AHT Integrity Audit — May 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh}
+  .container{max-width:1200px;margin:0 auto;padding:24px 20px}
+  .header{text-align:center;margin-bottom:32px;border-bottom:1px solid #21262d;padding-bottom:24px}
+  .header h1{font-size:28px;font-weight:800;color:#f0f6fc;letter-spacing:-0.5px}
+  .header h1 span{color:#f85149}
+  .header p{font-size:13px;color:#8b949e;margin-top:6px}
+  .verdict-banner{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%);border:1px solid #30363d;border-radius:12px;padding:28px;margin-bottom:28px;text-align:center}
+  .verdict-banner h2{font-size:22px;font-weight:700;color:#f0f6fc;margin-bottom:6px}
+  .verdict-banner .big{font-size:56px;font-weight:800;margin:12px 0 4px}
+  .verdict-banner .big.green{color:#3fb950}
+  .verdict-banner .sub{font-size:14px;color:#8b949e}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+  .kpi{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:18px;text-align:center}
+  .kpi .val{font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace}
+  .kpi .lbl{font-size:11px;color:#8b949e;margin-top:4px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px}
+  .kpi.green .val{color:#3fb950} .kpi.red .val{color:#f85149} .kpi.amber .val{color:#d29922} .kpi.cyan .val{color:#58a6ff}
+  .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+  .chart-card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:20px}
+  .chart-card h3{font-size:14px;font-weight:700;color:#f0f6fc;margin-bottom:14px}
+  .chart-card.full{grid-column:1/-1}
+  canvas{max-height:320px}
+  .table-section{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:20px;margin-bottom:24px;overflow-x:auto}
+  .table-section h3{font-size:14px;font-weight:700;color:#f0f6fc;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{background:#21262d;color:#8b949e;padding:8px 10px;text-align:left;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;font-size:10px;white-space:nowrap}
+  td{padding:7px 10px;border-bottom:1px solid #21262d;white-space:nowrap}
+  tr:hover td{background:#1c2333}
+  .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.3px}
+  .tag.high{background:#3d0a14;color:#f85149} .tag.med{background:#3d2800;color:#d29922} .tag.low{background:#0a2e1a;color:#3fb950} .tag.clean{background:#0d1f3c;color:#58a6ff}
+  .insight{background:#0d1f3c;border:1px solid #1f3d6e;border-radius:10px;padding:18px;margin-bottom:16px}
+  .insight h4{color:#58a6ff;font-size:13px;margin-bottom:6px}
+  .insight p{font-size:12px;color:#8b949e;line-height:1.6}
+  .footer{text-align:center;padding:20px;font-size:11px;color:#484f58;border-top:1px solid #21262d;margin-top:24px}
+  @media(max-width:768px){.kpi-row{grid-template-columns:repeat(2,1fr)}.chart-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>AHT <span>Integrity Audit</span> — May 2026</h1>
+    <p>Is the −70s AHT drop real improvement or agent manipulation? · 117 agents analysed · 27,168 contacts audited</p>
+  </div>
+
+  <div class="verdict-banner">
+    <h2>THE VERDICT</h2>
+    <div class="big green">79.5% REAL</div>
+    <div class="sub">Of the reported −86s AHT improvement, <strong>68.4s (79.5%)</strong> is genuine agent improvement.<br>
+    <strong>17.7s (20.5%)</strong> is attributable to manipulation patterns (ghost calls, dummy outbound, selective disconnect).</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi green"><div class="val">68.4s</div><div class="lbl">Real Improvement</div></div>
+    <div class="kpi red"><div class="val">17.7s</div><div class="lbl">Fake Component</div></div>
+    <div class="kpi green"><div class="val">67</div><div class="lbl">Genuinely Improved</div></div>
+    <div class="kpi red"><div class="val">3</div><div class="lbl">Mostly Abuse</div></div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card">
+      <h3>Improvement Composition: Real vs Fake</h3>
+      <canvas id="pieChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Agent Classification (117 agents)</h3>
+      <canvas id="donutChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card full">
+      <h3>Per TM: Reported Improvement vs Real Improvement (sorted by real drop)</h3>
+      <canvas id="tmBarChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card full">
+      <h3>Top 20 Agents: April AHT → May Reported → May Clean (Cleaned = Real Performance)</h3>
+      <canvas id="agentChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card">
+      <h3>Fake % of Reported Improvement — By TM</h3>
+      <canvas id="fakeBarChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>AHT Inflation per Agent (Top 15 Offenders)</h3>
+      <canvas id="inflationChart"></canvas>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>💡 Key Insight — Omar Abo-Aish Team</h4>
+    <p>Omar Abo-Aish's team has the highest fake % (39.6%) — driven primarily by Margaret.Lowandy (+293s inflation) and Saleh.AbdElbaki (+51s). Excluding Margaret alone, his team's fake % drops to ~18% — in line with site average. This is an individual agent problem, not a team culture issue.</p>
+  </div>
+
+  <div class="insight">
+    <h4>💡 Key Insight — Medhat Atef Team</h4>
+    <p>Medhat's team shows 37.2% fake component — but this is misleading. His team's total reported drop is only 36s (smallest of any TM), so even a small inflation amount (13.5s per agent avg) looks like a high percentage. In absolute terms, his agents have the cleanest profiles on the floor.</p>
+  </div>
+
+  <div class="table-section">
+    <h3>Full Agent Audit Table — Sorted by Abuse Risk Score</h3>
+    <table>
+      <thead><tr><th>Agent</th><th>TM</th><th>Calls</th><th>Apr AHT</th><th>May Reported</th><th>May Clean</th><th>Inflation</th><th>Short OB%</th><th>Disc%</th><th>&lt;10s%</th><th>Category</th></tr></thead>
+      <tbody id="auditTable"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    AHT Integrity Audit · May 2026 · Cairo Operations · Alorica · Prepared by Operations Excellence
+  </div>
+</div>
+
+<script>
+const chartFont = {family:"'Inter',sans-serif"};
+Chart.defaults.font.family = "'Inter',sans-serif";
+Chart.defaults.color = '#8b949e';
+
+// PIE: Real vs Fake
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Real Improvement (79.5%)','Manipulation Component (20.5%)'],
+    datasets:[{data:[79.5,20.5],backgroundColor:['#3fb950','#f85149'],borderColor:'#0d1117',borderWidth:3,hoverOffset:8}]
+  },
+  options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:16,font:{size:12}}}}}
+});
+
+// DONUT: Agent classification
+new Chart(document.getElementById('donutChart'),{
+  type:'doughnut',
+  data:{
+    labels:['✅ Genuine (67)','⚪ Stable (34)','🟠 Mixed (13)','🔴 Mostly Abuse (3)'],
+    datasets:[{data:[67,34,13,3],backgroundColor:['#3fb950','#484f58','#d29922','#f85149'],borderColor:'#0d1117',borderWidth:3,hoverOffset:8}]
+  },
+  options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:16,font:{size:12}}}}}
+});
+
+// TM BAR: Reported vs Real improvement
+const tmLabels=["Enjy Khatab","Sama Swidan","Ahmed AboElgoud","Mohamed Mohammed","Roger Raafat","Ahmed Ali","Badr Abdelazem","Omar Abo-Aish","Abdullah Raheel","Medhat Atef"];
+const tmReported=[175.6,119.5,114.3,95.5,77.1,70.9,71.6,73.3,59.0,36.0];
+const tmReal=    [148.4,109.1,99.3, 79.8,64.0,55.7,55.0,44.3,43.6,22.6];
+new Chart(document.getElementById('tmBarChart'),{
+  type:'bar',
+  data:{
+    labels:tmLabels,
+    datasets:[
+      {label:'Reported Improvement (s)',data:tmReported,backgroundColor:'#d2992266',borderColor:'#d29922',borderWidth:1},
+      {label:'Real Improvement (s)',data:tmReal,backgroundColor:'#3fb95088',borderColor:'#3fb950',borderWidth:1}
+    ]
+  },
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{position:'bottom'}},
+    scales:{x:{grid:{color:'#21262d'},ticks:{callback:v=>v+'s'}},y:{grid:{display:false}}}}
+});
+
+// TOP 20 AGENTS: Apr → Reported → Clean
+const agLabels=["Ahmed.Gad","Alaa.Ashour","Mennatallah.E","Mohammad.Elkholy","Shahinda.M","Ramy.Mohammed","Aser.Elgendy","Aisha.Hassan","Omar.Abdelrazik","Dina.Haggag","Ahmed.HeshamM","Mahmoud.Ismail","Amr.Saber","Hazem.Mohammed","Ahmed.AbdElmobdy"];
+const agApr=   [1150,861,935,719,500,843,701,635,715,523,890,700,703,641,743];
+const agReport=[718,609,686,502,282,634,495,471,489,376,711,530,514,499,576];
+const agClean= [718,631,699,508,290,649,520,478,539,396,734,550,533,514,607];
+new Chart(document.getElementById('agentChart'),{
+  type:'bar',
+  data:{
+    labels:agLabels,
+    datasets:[
+      {label:'April AHT',data:agApr,backgroundColor:'#d2992244',borderColor:'#d29922',borderWidth:1},
+      {label:'May Reported',data:agReport,backgroundColor:'#58a6ff66',borderColor:'#58a6ff',borderWidth:1},
+      {label:'May Clean (Real)',data:agClean,backgroundColor:'#3fb95066',borderColor:'#3fb950',borderWidth:1}
+    ]
+  },
+  options:{responsive:true,plugins:{legend:{position:'bottom'}},
+    scales:{y:{grid:{color:'#21262d'},ticks:{callback:v=>v+'s'},beginAtZero:false},x:{grid:{display:false},ticks:{maxRotation:45}}}}
+});
+
+// FAKE % by TM
+const tmFakeLabels=["Omar Abo-Aish","Medhat Atef","Abdullah Raheel","Badr Abdelazem","Ahmed Ali","Roger Raafat","Mohamed Mohammed","Enjy Khatab","Ahmed AboElgoud","Sama Swidan"];
+const tmFakePct=[39.6,37.2,26.1,23.2,21.4,17.0,16.4,15.5,13.1,8.7];
+new Chart(document.getElementById('fakeBarChart'),{
+  type:'bar',
+  data:{
+    labels:tmFakeLabels,
+    datasets:[{label:'Fake % of reported improvement',data:tmFakePct,
+      backgroundColor:tmFakePct.map(v=>v>35?'#f8514988':v>25?'#d2992288':'#3fb95088'),
+      borderColor:tmFakePct.map(v=>v>35?'#f85149':v>25?'#d29922':'#3fb950'),borderWidth:1}]
+  },
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#21262d'},ticks:{callback:v=>v+'%'},max:50},y:{grid:{display:false}}}}
+});
+
+// INFLATION: Top 15 offenders
+const inflLabels=["Margaret.L","Abdelrhman.A","Ohoud.Nada","Saleh.AbdE","Omar.Abdel","Nour.Shehab","Marina.G","Kareem.S","Saif.Matwaly","Mira.Assad","Ismail.Abdo","Mennatulla.A","Nourhan.Ali","Mustafa.A","Ahmed.AbdE"];
+const inflVals=[123,62,60,51,50,48,47,46,42,42,40,39,38,33,31];
+new Chart(document.getElementById('inflationChart'),{
+  type:'bar',
+  data:{
+    labels:inflLabels,
+    datasets:[{label:'AHT Inflation (seconds)',data:inflVals,
+      backgroundColor:inflVals.map(v=>v>80?'#f8514988':v>40?'#d2992288':'#58a6ff88'),
+      borderColor:inflVals.map(v=>v>80?'#f85149':v>40?'#d29922':'#58a6ff'),borderWidth:1}]
+  },
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#21262d'},ticks:{callback:v=>'+'+v+'s'}},y:{grid:{display:false}}}}
+});
+
+// AUDIT TABLE
+const agents=[
+  {n:"Margaret.Lowandy",tm:"Omar Abo-Aish",calls:464,apr:303,rep:293,clean:416,infl:"+123s",sob:"20.7%",disc:"64.0%",ghost:"29.5%",cat:"high",catLabel:"🔴 ABUSE"},
+  {n:"Abdelrhman.AboElFtouh",tm:"Abdullah Raheel",calls:159,apr:929,rep:839,clean:901,infl:"+62s",sob:"6.9%",disc:"6.9%",ghost:"5.7%",cat:"high",catLabel:"🔴 ABUSE"},
+  {n:"Saleh.AbdElbaki",tm:"Omar Abo-Aish",calls:214,apr:844,rep:794,clean:846,infl:"+51s",sob:"5.6%",disc:"6.1%",ghost:"6.1%",cat:"high",catLabel:"🔴 ABUSE"},
+  {n:"Saif.Matwaly",tm:"Mohamed Mohammed",calls:209,apr:607,rep:446,clean:488,infl:"+42s",sob:"8.1%",disc:"34.9%",ghost:"8.6%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Suhaila.Elsayed",tm:"Badr Abdelazem",calls:306,apr:null,rep:382,clean:438,infl:"+55s",sob:"6.9%",disc:"54.6%",ghost:"5.9%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Khaled.Elsayed",tm:"Mohamed Mohammed",calls:374,apr:null,rep:378,clean:415,infl:"+36s",sob:"5.6%",disc:"49.7%",ghost:"3.2%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Kareem.Sayied",tm:"Ahmed AboElgoud",calls:307,apr:657,rep:498,clean:544,infl:"+46s",sob:"8.5%",disc:"28.7%",ghost:"6.5%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Ohoud.Nada",tm:"Enjy Khatab",calls:110,apr:960,rep:680,clean:740,infl:"+60s",sob:"8.2%",disc:"31.8%",ghost:"5.5%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Omar.Abdelrazik",tm:"Omar Abo-Aish",calls:160,apr:715,rep:489,clean:539,infl:"+50s",sob:"8.1%",disc:"19.4%",ghost:"6.9%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Nour.ShehabAhmedAdel",tm:"Abdullah Raheel",calls:230,apr:714,rep:615,clean:664,infl:"+48s",sob:"6.5%",disc:"10.4%",ghost:"4.8%",cat:"med",catLabel:"🟠 MIXED"},
+  {n:"Ahmed.Gad",tm:"Ahmed AboElgoud",calls:218,apr:1150,rep:718,clean:718,infl:"+0s",sob:"0%",disc:"9.6%",ghost:"0.5%",cat:"clean",catLabel:"✅ GENUINE"},
+  {n:"Mohammad.Elkholy",tm:"Mohamed Mohammed",calls:252,apr:719,rep:502,clean:508,infl:"+6s",sob:"0.8%",disc:"15.9%",ghost:"0.8%",cat:"clean",catLabel:"✅ GENUINE"},
+  {n:"Shahinda.Mohamed",tm:"Sama Swidan",calls:37,apr:500,rep:282,clean:290,infl:"+7s",sob:"0%",disc:"16.2%",ghost:"2.7%",cat:"clean",catLabel:"✅ GENUINE"},
+  {n:"Ramy.Mohammed",tm:"Ahmed Ali",calls:252,apr:843,rep:634,clean:649,infl:"+15s",sob:"2.4%",disc:"15.9%",ghost:"2.0%",cat:"clean",catLabel:"✅ GENUINE"},
+  {n:"Dina.Haggag",tm:"Badr Abdelazem",calls:226,apr:523,rep:376,clean:396,infl:"+20s",sob:"3.5%",disc:"17.7%",ghost:"3.5%",cat:"clean",catLabel:"✅ GENUINE"},
+];
+const tbody=document.getElementById('auditTable');
+agents.forEach(a=>{
+  const tr=document.createElement('tr');
+  const catClass=a.cat==='high'?'high':a.cat==='med'?'med':a.cat==='low'?'low':'clean';
+  tr.innerHTML=`<td style="font-weight:600">${a.n}</td><td style="color:#8b949e">${a.tm}</td><td>${a.calls}</td>
+    <td style="color:#d29922">${a.apr||'—'}s</td><td style="color:#58a6ff">${a.rep}s</td><td style="color:#3fb950">${a.clean}s</td>
+    <td style="color:${parseInt(a.infl)>50?'#f85149':parseInt(a.infl)>20?'#d29922':'#8b949e'};font-weight:700">${a.infl}</td>
+    <td>${a.sob}</td><td>${a.disc}</td><td>${a.ghost}</td>
+    <td><span class="tag ${catClass}">${a.catLabel}</span></td>`;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>
